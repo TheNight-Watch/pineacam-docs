@@ -1,6 +1,6 @@
 # CPM Harness
 
-板上运行的智能体，专为 MiniCPM-o 5 打造：前台 o5 实时看、听、说，遇到多步任务通过 Function Call 委派给后台模型，后台调用工具后交回前台口播。通过 OTA 安装，接替首页原来的 MiniCPM-o 入口，显示为 **O5 Harness**。
+板上运行的智能体，专为 MiniCPM-o 5 打造：前台 o5 实时看、听、说，开启后台模型后，遇到多步任务可通过 Function Call 委派给后台，后台调用工具后交回前台口播。通过 OTA 安装，接替首页原来的 MiniCPM-o 入口，显示为 **O5 Harness**。
 
 ```text
               +-------------------------+
@@ -47,17 +47,36 @@
 | `foreground.voice` | 内置 `ref_minicpm_signature_fix`、`en-female`、`en-male`、`zh-female-bright`、`zh-female-calm`、`zh-male-deep`、`zh-male-young`，写作 `builtin:<名字>`；也可填板上 WAV 路径 |
 | `foreground.taskPrompt` | 人设与任务说明 |
 | `foreground.autoStartSession` | 进入应用后自动开始 |
-| `background.enabled` / `endpoint` / `apiKey` / `model` | 后台委派。任意支持 Function Call 的 OpenAI 兼容服务，`endpoint` 填到 `/v1` |
-| `background.systemPrompt` | 后台提示词 |
+| `background.*` | 后台模型，见下节 |
 | `tools.tavilyApiKey` / `serperApiKey` / `braveApiKey` | 网页搜索（可选，没有时尝试免费通道） |
 | `tools.amapApiKey` | 高德 Web 服务 Key，开启地图工具 |
 | `foregroundMemory.enabled` / `database` / `prewarm` / `switchTokens` | 前台记忆：对话写入板上 SQLite，跨会话检索；上下文满时预热新会话无缝交接 |
 | `audio.outputVolume` | 0–100，回声明显时调低 |
 | `log.level` | `debug` / `info` / `warn` / `error` |
 
-后台可用工具：`get_current_time`、`web_search`、`read_web`、`calculate`、`map_search`（需高德 Key）。前台开启记忆后可用 `retrieve_memory`。
-
 需要改配置时，直接告诉你的 AI 想要什么，例如「把 O5 Harness 的人设改成 xxx」「给它开启后台委派，用 xxx 模型」「接一个控制舵机的工具」。Key 先放进电脑的环境变量，不要贴进对话。
+
+## 后台模型（可选）
+
+默认关闭。关闭时前台没有 `delegate_task`，不能把多步任务交出去。开启：
+
+```json
+"background": {
+  "enabled": true,
+  "endpoint": "https://<OpenAI 兼容服务>/v1",
+  "apiKey": "<该服务的 Key>",
+  "model": "<模型 ID>",
+  "timeoutSeconds": 60,
+  "maxConcurrent": 1,
+  "systemPrompt": "返回可以直接口播的简短结论。"
+}
+```
+
+- 需要 `enabled` 为 true 且 `endpoint` 非空；模型需支持 Function Call，否则只能单轮回答。
+- 后台是另一个服务、另一个 Key，扫码绑定不覆盖它；可用 MAP 个人 Key + 文本模型，也可用其他服务商。
+- 后台只收到前台交来的那一条任务，看不到对话历史，所以要在 `taskPrompt` 里要求前台把任务说完整。
+- 一次委派最长约 `timeoutSeconds` + 65 秒；失败信息会被前台念出来。
+- 后台工具：`get_current_time`、`web_search`、`read_web`、`calculate`、`map_search`（需高德 Key），以及 `background: true` 的自定义工具。前台开启记忆后可用 `retrieve_memory`，记忆摘要也会用后台模型。
 
 ## 运行
 
