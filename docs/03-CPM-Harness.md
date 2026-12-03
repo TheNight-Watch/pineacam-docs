@@ -66,11 +66,13 @@
 
 先把 Key 放进电脑的环境变量（`export MODELBEST_API_KEY=...`），然后对 AI 说：
 
+
 | 场景 | 对 AI 说 |
 |---|---|
 | 首次配置 | 把环境变量 `MODELBEST_API_KEY` 导入松果CAM 上的 CPM Harness，按 docs/03-CPM-Harness.md 的最小配置写好 |
 | 开启后台 | 给 CPM Harness 开启后台委派，用 `<服务地址>` 的 `<模型 ID>`，Key 在环境变量 `BACKGROUND_API_KEY` |
 | 改人设 / 音色 / 模式 | 把 CPM Harness 改成 `<人设>`，音色 `<名字>`，模式 `<audio / omni>` |
+| 加工具 | 在板上写一个控制 `<外设>` 的本地 HTTP 服务，注册成 CPM Harness 的自定义工具 |
 | 连不上 | 帮我排查 CPM Harness 为什么连不上模型 |
 
 ## 运行
@@ -80,6 +82,47 @@
 - `--selftest` 硬件自检；日志在安装目录下的 `.log` 文件。
 - 同一时间只能运行一个 Harness 实例。
 
-## 扩展
+## 在 Harness 上开发：自定义工具
 
-改 `taskPrompt` / `systemPrompt`、换音色、把 `background.endpoint` 指向你自己的 OpenAI 兼容服务并在其中实现工具。Harness 以成品形式提供，不开放源码。控制板上外设的接口：待补充。
+Harness 本身是成品（不开放源码，无头模式也只是不带界面的同一个程序）。你的代码通过**工具**接入：在配置的 `tools.custom` 里声明，o5 前台和后台模型都能直接调用。
+
+- **HTTP 工具**：Harness 把模型生成的参数以 JSON POST 到你的 URL，响应正文回填给模型。控制舵机、读传感器、触发灯光，就在板上起一个本地服务（如 `http://127.0.0.1:8000/servo`），在里面用 MaixPy 操作外设。
+- **MCP 工具**：接入 Streamable HTTP 的 MCP 服务（如 Home Assistant），启动时自动发现工具，模型里的名字是 `mcp_<服务名>_<工具名>`。
+
+```json
+{
+  "tools": {
+    "custom": {
+      "http": [{
+        "name": "set_servo",
+        "description": "把舵机转到指定角度",
+        "url": "http://127.0.0.1:8000/servo",
+        "parameters": {
+          "type": "object",
+          "properties": {"angle": {"type": "integer", "minimum": 0, "maximum": 180}},
+          "required": ["angle"]
+        },
+        "foreground": true,
+        "background": false
+      }],
+      "mcp": [{
+        "name": "homeassistant",
+        "endpoint": "http://<地址>:8123/mcp",
+        "headers": {"Authorization": "Bearer <token>"},
+        "tools": ["get_state"]
+      }]
+    }
+  }
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `name` | 1–64 位字母、数字、`_`、`-`；与内置工具重名时内置优先 |
+| `parameters` | 对象类型的 JSON Schema |
+| `foreground` / `background` | 是否给前台 o5 / 后台模型使用，默认都为 true；需要即时响应的动作放前台 |
+| `headers` | 认证头，按字面值发送 |
+| `timeoutSeconds` / `maxResultChars` | HTTP 超时（默认 15 秒）/ 返回正文上限（默认 4000 字符） |
+| `mcp[].tools` | 导入的原始工具名；省略为全部，空数组为全部关闭 |
+
+最多 64 个自定义工具。改完配置重启 Harness 生效，启动日志会列出被跳过的工具；MCP 只支持 Streamable HTTP。其他定制：`taskPrompt` / `systemPrompt` 改人设与任务，`foreground.voice` 换音色。
