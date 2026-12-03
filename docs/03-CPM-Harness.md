@@ -1,6 +1,6 @@
 # CPM Harness
 
-板上运行的智能体，专为 MiniCPM-o 5 打造：前台 o5 实时看、听、说，遇到多步任务通过 Function Call 委派给后台模型，后台调用工具后交回前台口播。通过 OTA 安装，首页图标为 **CPM Harness**。
+板上运行的智能体，专为 MiniCPM-o 5 打造：前台 o5 实时看、听、说，遇到多步任务通过 Function Call 委派给后台模型，后台调用工具后交回前台口播。通过 OTA 安装，接替首页原来的 MiniCPM-o 入口，显示为 **O5 Harness**。
 
 ```text
               +-------------------------+
@@ -23,32 +23,27 @@
      Camera   Mic/Spk   Screen   Model API   Network
 ```
 
+## 凭证
+
+在任一预装应用里扫码绑定过（见 [上手](01-上手.md#绑定)），打开 Harness 点「开始」即可，不用填 Key。
+
+也可以用自己的 MAP 个人 API Key：写进 `/root/o5_config.json` 的 `foreground.apiKey`，非空时优先使用。
+
 ## 配置
 
-板上 `/root/o5_config.json`，标准 JSON。改之前先在首页退出 Harness，否则退出时会写回旧设置。
+| 位置 | |
+|---|---|
+| 程序与日志 | `/maixapp/modelbest/current/apps/map_omni_cam2/`（随 OTA 更新），日志 `o5_harness_rs.log` |
+| 默认配置 | 同目录 `config.example.json`：已指向 MAP 的 `minicpm-o5-realtime`、协议 v5 |
+| 你的配置 | `/root/o5_config.json`，存在时取代默认配置，OTA 不覆盖 |
 
-最小配置：
-
-```json
-{
-  "version": 1,
-  "foreground": {
-    "endpoint": "wss://api.modelbest.cn/v1/realtime?model=minicpm-o5-realtime",
-    "apiKey": "<MAP 个人 API Key>",
-    "protocolVersion": "5",
-    "mode": "audio",
-    "tlsInsecureSkipVerify": false
-  },
-  "asr": { "enabled": false }
-}
-```
-
-- 前台只支持 MiniCPM-o 5；`protocolVersion` 必须是 `"5"`（默认 `"auto"` 会退回 v4）。
-- `asr` 默认指向一个参赛者用不了的服务，需要关闭。
-- `endpoint` 不用带 `mode`，程序会按当前模式补上；`mode` 为 `audio` 或 `omni`（带画面）。
+- 要改配置，先把 `config.example.json` 复制成 `/root/o5_config.json` 再改，不要只写几个字段。
+- 改之前先在首页退出 Harness，否则退出时会写回旧设置。
+- 前台只支持 MiniCPM-o 5；`foreground.protocolVersion` 保持 `"5"`，`foreground.omniMode` 保持 `"video"`。
 
 | 字段 | 说明 |
 |---|---|
+| `foreground.mode` | `audio` 纯语音，`omni` 带画面 |
 | `foreground.voice` | 内置 `ref_minicpm_signature_fix`、`en-female`、`en-male`、`zh-female-bright`、`zh-female-calm`、`zh-male-deep`、`zh-male-young`，写作 `builtin:<名字>`；也可填板上 WAV 路径 |
 | `foreground.taskPrompt` | 人设与任务说明 |
 | `foreground.autoStartSession` | 进入应用后自动开始 |
@@ -57,30 +52,19 @@
 | `tools.tavilyApiKey` / `serperApiKey` / `braveApiKey` | 网页搜索（可选，没有时尝试免费通道） |
 | `tools.amapApiKey` | 高德 Web 服务 Key，开启地图工具 |
 | `foregroundMemory.enabled` / `database` / `prewarm` / `switchTokens` | 前台记忆：对话写入板上 SQLite，跨会话检索；上下文满时预热新会话无缝交接 |
-| `audio.outputVolume` | 0–100，回声明显时调低（建议从 14 开始） |
+| `audio.outputVolume` | 0–100，回声明显时调低 |
 | `log.level` | `debug` / `info` / `warn` / `error` |
 
 后台可用工具：`get_current_time`、`web_search`、`read_web`、`calculate`、`map_search`（需高德 Key）。前台开启记忆后可用 `retrieve_memory`。
 
-## 让 AI 导入 Key
-
-先把 Key 放进电脑的环境变量（`export MODELBEST_API_KEY=...`），然后对 AI 说：
-
-
-| 场景 | 对 AI 说 |
-|---|---|
-| 首次配置 | 把环境变量 `MODELBEST_API_KEY` 导入松果CAM 上的 CPM Harness，按 docs/03-CPM-Harness.md 的最小配置写好 |
-| 开启后台 | 给 CPM Harness 开启后台委派，用 `<服务地址>` 的 `<模型 ID>`，Key 在环境变量 `BACKGROUND_API_KEY` |
-| 改人设 / 音色 / 模式 | 把 CPM Harness 改成 `<人设>`，音色 `<名字>`，模式 `<audio / omni>` |
-| 加工具 | 在板上写一个控制 `<外设>` 的本地 HTTP 服务，注册成 CPM Harness 的自定义工具 |
-| 连不上 | 帮我排查 CPM Harness 为什么连不上模型 |
+需要改配置时，直接告诉你的 AI 想要什么，例如「把 O5 Harness 的人设改成 xxx」「给它开启后台委派，用 xxx 模型」「接一个控制舵机的工具」。Key 先放进电脑的环境变量，不要贴进对话。
 
 ## 运行
 
-- 桌面：首页点 CPM Harness →「开始」。说「请只回答松果两个字」验证。
-- 无界面：在安装目录（`ls -d /maixapp/apps/*harness*`）执行 `./o5-harness-rs --headless --config /root/o5_config.json`。
-- `--selftest` 硬件自检；日志在安装目录下的 `.log` 文件。
+- 桌面：首页点 O5 Harness →「开始」。说「请只回答松果两个字」验证；日志出现 `session.created` 即连上。
+- 无界面：在程序目录执行 `./o5-harness-rs --headless`；`--selftest` 为硬件自检。
 - 同一时间只能运行一个 Harness 实例。
+- `401`：Key 无效或没有 o5 权限；「未绑定 MAP」：先扫码绑定或填 Key。
 
 ## 在 Harness 上开发：自定义工具
 

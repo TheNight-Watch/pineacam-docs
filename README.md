@@ -13,7 +13,7 @@
 | | |
 |---|---|
 | 模型 | 通过 MAP 平台 API 调用 OpenBMB 多模态模型，不在板上部署 |
-| CPM Harness | 板上运行的智能体，前台 MiniCPM-o 5 实时看听说，后台模型执行工具；用 HTTP / MCP 自定义工具接入你的代码和外设 |
+| CPM Harness | 板上运行的智能体（首页 O5 Harness），扫码绑定即可使用；前台 MiniCPM-o 5 实时看听说，后台模型执行工具；用 HTTP / MCP 自定义工具接入你的代码和外设 |
 | 硬件 | Sipeed MaixCAM2：AX630C、摄像头、2.4 寸触摸屏、双麦、扬声器、Wi-Fi 6、PMOD 20 IO；Ubuntu 22.04 + MaixPy 4.12.6 |
 
 | 文档 | 内容 |
