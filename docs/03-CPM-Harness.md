@@ -129,3 +129,29 @@ Harness 本身是成品（不开放源码，无头模式也只是不带界面的
 | `mcp[].tools` | 导入的原始工具名；省略为全部，空数组为全部关闭 |
 
 最多 64 个自定义工具。改完配置重启 Harness 生效，启动日志会列出被跳过的工具；MCP 只支持 Streamable HTTP。其他定制：`taskPrompt` / `systemPrompt` 改人设与任务，`foreground.voice` 换音色。
+
+## 备用：PicoClaw
+
+CPM Harness 用不了时（例如没有 o5 权限、只需要文本智能体），可以在板上跑 [PicoClaw](https://github.com/sipeed/picoclaw)：Sipeed 的 Go 版轻量智能体，单个静态程序，原生 Function Call，支持 MCP、定时任务、Markdown 记忆。
+
+我们在模拟松果CAM 的环境（330 MB 可用内存、约一颗 A53）里对比过五个开源 claw：
+
+| | PicoClaw | ZeroClaw | NullClaw | nanobot | OpenClaw |
+|---|---|---|---|---|---|
+| 能力得分（84 题） | 83 | 71 / 82（原生工具调用） | 51 | 83 | 起不来 |
+| 常驻内存 | 约 31 MB | 45 MB | 13 MB | 190 MB | 约 1 GB |
+| 启动 | 1.2 秒 | 1.3 秒 | 即时 | 70 秒 | 4–6 分钟 |
+
+数据来自模拟环境，未在真板复测。
+
+```bash
+# 板上：下载 linux arm64 版（https://github.com/sipeed/picoclaw/releases）后
+picoclaw onboard          # 生成 ~/.picoclaw/config.json
+picoclaw agent -m "现在几点"
+picoclaw gateway          # 常驻；看图、摄像头事件只在网关模式可用
+```
+
+模型在 `config.json` 的 `model_list` 里配置，任意支持 Function Call 的 OpenAI 兼容服务都可以（写法 `openai/<模型 ID>` + `api_base`）。
+
+和 CPM Harness 的区别：PicoClaw 是文本智能体，**没有实时语音对话**；自带的 `maixcam` 通道只接收「检测到人」这类事件。官方 README 提示 v1.0 前仍有未解决的安全问题。
+

@@ -20,7 +20,7 @@
 |---|---|
 | [docs/01-上手.md](docs/01-上手.md) | 联网、绑定、连电脑、升级 |
 | [docs/02-模型API.md](docs/02-模型API.md) | 鉴权、模型 ID、调用要点 |
-| [docs/03-CPM-Harness.md](docs/03-CPM-Harness.md) | 配置、自定义工具、记忆 |
+| [docs/03-CPM-Harness.md](docs/03-CPM-Harness.md) | 配置、自定义工具、记忆；备用 PicoClaw |
 | [docs/04-板端开发.md](docs/04-板端开发.md) | 写自己的应用要知道的板端约定 |
 
 外部资料：[MAP 平台文档](https://platform.modelbest.cn/console/docs/) · [MaixPy 文档](https://wiki.sipeed.com/maixpy/doc/zh/README_MaixCAM2.html) · [MaixCAM2 硬件](https://wiki.sipeed.com/hardware/zh/maixcam/maixcam2.html) · [OpenBMB 模型文档](https://openbmb.cn/docs/)
